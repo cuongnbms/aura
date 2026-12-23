@@ -32,13 +32,13 @@ public enum TextAction: String, Sendable {
             """
     }
 
-    /// The user turn. A translation ends with a cue for the output language: with the request only
-    /// in the system prompt, Haiku sometimes rewrote the text in its original language.
+    /// The user turn. It ends with a cue for the output language: with the request only in the
+    /// system prompt, Haiku sometimes answered in the language of the selected text.
     func userMessage(for text: String) -> String {
         let selection = "<selected_text>\n\(text)\n</selected_text>"
         return switch self {
         case .translate: selection + "\n\nVietnamese translation of the text above:"
-        case .summarize: selection
+        case .summarize: selection + "\n\nVietnamese summary of the text above:"
         }
     }
 }
