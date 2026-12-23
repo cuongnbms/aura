@@ -11,11 +11,12 @@ public struct ClaudeClient: Sendable {
     }
 
     /// Streams the result as text fragments. Cancelling the consuming task cancels the request.
-    public func stream(_ action: TextAction, text: String) -> AsyncThrowingStream<String, Error> {
+    public func stream(_ action: TextAction, text: String, model: ClaudeModel,
+                       language: OutputLanguage) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let request = try makeRequest(action, text: text)
+                    let request = try makeRequest(action, text: text, model: model, language: language)
                     let (bytes, response) = try await session.bytes(for: request)
                     let status = (response as? HTTPURLResponse)?.statusCode ?? 0
                     guard status == 200 else {
@@ -33,21 +34,27 @@ public struct ClaudeClient: Sendable {
         }
     }
 
-    private func makeRequest(_ action: TextAction, text: String) throws -> URLRequest {
+    private func makeRequest(_ action: TextAction, text: String, model: ClaudeModel,
+                             language: OutputLanguage) throws -> URLRequest {
         var request = URLRequest(url: URL(string: "https://api.anthropic.com/v1/messages")!)
         request.httpMethod = "POST"
         request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
         request.setValue("2026-10-21", forHTTPHeaderField: "anthropic-version")
         request.setValue("application/json", forHTTPHeaderField: "content-type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: [
-            "model": "claude-haiku-5-5",
+        var body: [String: Any] = [
+            "model": model.rawValue,
             "max_tokens": 64_000,
             "stream": true,
-            // Haiku 5.5 thinks by default; off, the first words appear sooner.
-            "thinking": ["type": "disabled"],
-            "system": action.systemPrompt,
-            "messages": [["role": "user", "content": action.userMessage(for: text)]],
-        ] as [String: Any])
+            "system": action.systemPrompt(in: language),
+            "messages": [["role": "user", "content": action.userMessage(for: text, in: language)]],
+        ]
+        // The models think by default; with less thinking, the first words appear sooner.
+        switch model {
+        case .haiku: body["thinking"] = ["type": "disabled"]
+        // Thinking cannot be turned off here: the API answers 400.
+        case .sonnet, .opus: body["output_config"] = ["effort": "low"]
+        }
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
         return request
     }
 

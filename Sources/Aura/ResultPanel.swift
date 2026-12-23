@@ -9,6 +9,7 @@ final class ResultModel {
     var isRunning = false
     var needsKey = false
     var action = TextAction.translate
+    var title = ""
     var copied = false
 
     func copy() {
@@ -59,8 +60,12 @@ final class ResultPanel: NSPanel {
 
     func run(_ action: TextAction, on text: String) {
         task?.cancel()
-        title = action.title
+        // Read once, so a change in the menu applies to the next run and not to this one.
+        let settings = Settings()
+        let (claude, language) = (settings.model, settings.language)
+        title = action.title(in: language)
         model.action = action
+        model.title = title
         model.copied = false
         model.text = ""
         model.error = nil
@@ -80,7 +85,7 @@ final class ResultPanel: NSPanel {
                     model.isRunning = false
                     return
                 }
-                for try await fragment in ClaudeClient(apiKey: key).stream(action, text: text) {
+                for try await fragment in ClaudeClient(apiKey: key).stream(action, text: text, model: claude, language: language) {
                     if Task.isCancelled { return }
                     model.text += fragment
                 }
@@ -128,7 +133,7 @@ private struct ResultView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                GlassHeader(symbol: model.action.symbol, title: model.action.title)
+                GlassHeader(symbol: model.action.symbol, title: model.title)
                 Spacer()
                 Button(action: close) {
                     Image(systemName: "xmark.circle.fill")

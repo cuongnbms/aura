@@ -35,7 +35,7 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
 
 @Suite(.serialized) struct ClaudeClientTests {
     private func run(_ action: TextAction = .translate, text: String = "안녕하세요", status: Int = 200,
-                     body: String) async -> (output: String, error: ClaudeError?) {
+                     model: ClaudeModel = .haiku, language: OutputLanguage = .vietnamese, body: String) async -> (output: String, error: ClaudeError?) {
         StubProtocol.status = status
         StubProtocol.body = body
         let configuration = URLSessionConfiguration.ephemeral
@@ -43,7 +43,7 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
         let client = ClaudeClient(apiKey: "test-key", session: URLSession(configuration: configuration))
         var output = ""
         do {
-            for try await fragment in client.stream(action, text: text) { output += fragment }
+            for try await fragment in client.stream(action, text: text, model: model, language: language) { output += fragment }
             return (output, nil)
         } catch {
             return (output, error as? ClaudeError)
@@ -61,6 +61,7 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
     @Test func `joins text deltas and ignores other events`() async {
         let result = await run(body: "event: ping\ndata: {\"type\": \"ping\"}\n\n"
             + "event: new_kind\ndata: {\"type\": \"new_kind\"}\n\n"
+            + "event: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 0, \"delta\": {\"type\": \"thinking_delta\", \"thinking\": \"hmm\"}}\n\n"
             + delta("Xin ") + delta("chào") + stop("end_turn"))
         #expect(result.output == "Xin chào")
         #expect(result.error == nil)
@@ -109,6 +110,28 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
 
             Vietnamese summary of the text above:
             """]])
+    }
+
+    // These models reject disabled thinking with a 400.
+    @Test(arguments: [(ClaudeModel.sonnet, "claude-sonnet-5-6"), (.opus, "claude-opus-5-6")])
+    func `asks Sonnet and Opus for low effort instead of disabled thinking`(model: ClaudeModel, id: String) async throws {
+        _ = await run(model: model, body: stop("end_turn"))
+        let json = try #require(JSONSerialization.jsonObject(with: StubProtocol.sentBody) as? [String: Any])
+        #expect(json["model"] as? String == id)
+        #expect(json["thinking"] == nil)
+        #expect((json["output_config"] as? [String: String]) == ["effort": "low"])
+    }
+
+    @Test func `asks for the chosen output language`() async throws {
+        for (action, cue) in [(TextAction.translate, "Japanese translation"), (.summarize, "Japanese summary")] {
+            _ = await run(action, text: "Hello", language: .japanese, body: stop("end_turn"))
+            let json = try #require(JSONSerialization.jsonObject(with: StubProtocol.sentBody) as? [String: Any])
+            let system = try #require(json["system"] as? String)
+            #expect(system.contains("Japanese"))
+            #expect(!system.contains("Vietnamese"))
+            #expect((json["messages"] as? [[String: String]])?.first?["content"]
+                == "<selected_text>\nHello\n</selected_text>\n\n\(cue) of the text above:")
+        }
     }
 
     @Test func `reports an HTTP error with its type and message`() async {

@@ -1,12 +1,12 @@
 // Calls a Service by menu title, as the context menu does, then confirms in
 // Aura's log that the whole text arrived. NSPerformService alone is not enough:
 // it can return true even when Aura found no text on the pasteboard.
-// Usage: swift scripts/check-service.swift "Summarize in Vietnamese" "some text"
+// Usage: swift scripts/check-service.swift "Summarize with Aura" "some text"
 import AppKit
 
 let args = CommandLine.arguments
 guard args.count == 3 else { print("usage: check-service.swift <menu title> <text>"); exit(2) }
-let actions = ["Translate to Vietnamese": "translate", "Summarize in Vietnamese": "summarize"]
+let actions = ["Translate with Aura": "translate", "Summarize with Aura": "summarize"]
 guard let action = actions[args[1]] else { print("unknown menu title"); exit(2) }
 
 func auraLog(since start: Date) throws -> String {
