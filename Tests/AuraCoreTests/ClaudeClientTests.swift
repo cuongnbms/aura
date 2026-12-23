@@ -80,7 +80,7 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
         #expect((json["thinking"] as? [String: String]) == ["type": "disabled"])
         #expect((json["system"] as? String)?.contains("Summarize") == true)
         let messages = try #require(json["messages"] as? [[String: String]])
-        #expect(messages == [["role": "user", "content": "<selected_text>\n회의는 3시\n</selected_text>"]])
+        #expect(messages.first?["content"]?.hasPrefix("<selected_text>\n회의는 3시\n</selected_text>") == true)
     }
 
     // With the request only in the system prompt, Haiku sometimes echoed the Korean text back.
@@ -94,6 +94,20 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
             </selected_text>
 
             Vietnamese translation of the text above:
+            """]])
+    }
+
+    // Without the cue, a mixed English and Korean thread was summarized in Korean.
+    @Test func `asks for the Vietnamese summary after the selection`() async throws {
+        _ = await run(.summarize, text: "Hello, 회의는 3시", body: stop("end_turn"))
+        let json = try #require(JSONSerialization.jsonObject(with: StubProtocol.sentBody) as? [String: Any])
+        let messages = try #require(json["messages"] as? [[String: String]])
+        #expect(messages == [["role": "user", "content": """
+            <selected_text>
+            Hello, 회의는 3시
+            </selected_text>
+
+            Vietnamese summary of the text above:
             """]])
     }
 
