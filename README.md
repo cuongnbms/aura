@@ -2,8 +2,8 @@
 
 A macOS menu bar app that translates or summarizes the text you select in other apps, using Claude. It adds two items to the **Services** menu:
 
-- **Dịch sang tiếng Việt**: translate into Vietnamese
-- **Tóm tắt**: summarize in Vietnamese
+- **Translate to Vietnamese**: translate into Vietnamese
+- **Summarize in Vietnamese**: summarize in Vietnamese
 
 ## Setup
 
@@ -30,7 +30,7 @@ macOS and other apps add their own items to the Services menu. Turn off the ones
    - Search man Page Index in Terminal
    - Show in Finder
    - Show Info in Finder
-3. Keep **Dịch sang tiếng Việt** and **Tóm tắt** checked, then click **Done**.
+3. Keep **Translate to Vietnamese** and **Summarize in Vietnamese** checked, then click **Done**.
 
 If the menu doesn't change, quit and reopen the app you are using. To restore an item, check it again. Group names may vary between macOS versions.
 

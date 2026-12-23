@@ -22,7 +22,7 @@
             <array><string>NSStringPboardType</string><string>public.utf8-plain-text</string></array>
         </dict>
         <dict>
-            <key>NSMenuItem</key><dict><key>default</key><string>Summarize</string></dict>
+            <key>NSMenuItem</key><dict><key>default</key><string>Summarize in Vietnamese</string></dict>
             <key>NSMessage</key><string>summarize</string>
             <key>NSPortName</key><string>Aura</string>
             <!-- Without this key macOS leaves the service off until the user enables it. -->
