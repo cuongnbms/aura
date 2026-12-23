@@ -40,7 +40,7 @@ private struct KeyView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 5) {
                 GlassHeader(symbol: "key.fill", title: "Claude API key")
-                Text("Key được lưu trong Keychain của máy này.")
+                Text("The key is stored in this Mac’s Keychain.")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
@@ -54,10 +54,10 @@ private struct KeyView: View {
                     .foregroundStyle(.red)
             }
             HStack {
-                Link("Tạo key trên Claude Console", destination: URL(string: "https://platform.claude.com/settings/keys")!)
+                Link("Create a key in Claude Console", destination: URL(string: "https://platform.claude.com/settings/keys")!)
                     .font(.system(size: 12))
                 Spacer()
-                Button("Lưu", action: save)
+                Button("Save", action: save)
                     .keyboardShortcut(.defaultAction)
                     .controlSize(.large)
                     .disabled(trimmed.isEmpty)

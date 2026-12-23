@@ -4,8 +4,8 @@ public enum TextAction: String, Sendable {
 
     public var title: String {
         switch self {
-        case .translate: "Dịch sang tiếng Việt"
-        case .summarize: "Tóm tắt"
+        case .translate: "Translate to Vietnamese"
+        case .summarize: "Summarize in Vietnamese"
         }
     }
 
