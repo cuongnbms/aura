@@ -114,8 +114,8 @@ private extension TextAction {
 
     var progress: String {
         switch self {
-        case .translate: "Đang dịch…"
-        case .summarize: "Đang tóm tắt…"
+        case .translate: "Translating…"
+        case .summarize: "Summarizing…"
         }
     }
 }
@@ -136,8 +136,8 @@ private struct ResultView: View {
                         .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)
-                .help("Đóng (esc)")
-                .accessibilityLabel("Đóng")
+                .help("Close (esc)")
+                .accessibilityLabel("Close")
             }
             .padding(.horizontal, 16)
             .padding(.top, 13)
@@ -159,9 +159,9 @@ private struct ResultView: View {
                     }
                     if model.needsKey {
                         if model.error == nil {
-                            Notice(symbol: "key.fill", tint: Aura.violet, text: "Aura cần Claude API key để chạy.")
+                            Notice(symbol: "key.fill", tint: Aura.violet, text: "Aura needs a Claude API key.")
                         }
-                        Button("Nhập API key…", action: enterKey).controlSize(.large)
+                        Button("Enter API Key…", action: enterKey).controlSize(.large)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -170,10 +170,10 @@ private struct ResultView: View {
             }
 
             HStack {
-                Text("esc để đóng").font(.system(size: 11)).foregroundStyle(.tertiary)
+                Text("esc to close").font(.system(size: 11)).foregroundStyle(.tertiary)
                 Spacer()
                 Button(action: model.copy) {
-                    Label(model.copied ? "Đã chép" : "Chép", systemImage: model.copied ? "checkmark" : "doc.on.doc")
+                    Label(model.copied ? "Copied" : "Copy", systemImage: model.copied ? "checkmark" : "doc.on.doc")
                         .font(.system(size: 12, weight: .medium))
                 }
                 .buttonStyle(.borderless)

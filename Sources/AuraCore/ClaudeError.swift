@@ -10,12 +10,12 @@ public enum ClaudeError: Error, Equatable {
 extension ClaudeError: LocalizedError {
     public var errorDescription: String? {
         switch self {
-        case .api(401, _, _): "API key không hợp lệ hoặc đã hết hạn."
-        case .api(_, "overloaded_error", _): "Claude đang quá tải. Hãy thử lại sau ít phút."
-        case .api(let status, let type, let message): "Claude API báo lỗi \(status) (\(type)): \(message)"
-        case .refused: "Claude từ chối xử lý đoạn văn bản này."
-        case .truncated: "Kết quả bị cắt vì quá dài. Hãy chọn đoạn ngắn hơn."
-        case .interrupted: "Kết nối bị ngắt trước khi có đủ kết quả."
+        case .api(401, _, _): "The API key is invalid or has expired."
+        case .api(_, "overloaded_error", _): "Claude is overloaded. Try again in a few minutes."
+        case .api(let status, let type, let message): "Claude API error \(status) (\(type)): \(message)"
+        case .refused: "Claude declined to process this text."
+        case .truncated: "The result was cut off because it is too long. Select a shorter passage."
+        case .interrupted: "The connection was lost before the result was complete."
         }
     }
 }

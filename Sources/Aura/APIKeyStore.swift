@@ -14,7 +14,7 @@ enum APIKeyStore {
     struct KeychainError: LocalizedError {
         let status: OSStatus
         var errorDescription: String? {
-            "Keychain: \(SecCopyErrorMessageString(status, nil) as String? ?? "lỗi \(status)")"
+            "Keychain: \(SecCopyErrorMessageString(status, nil) as String? ?? "error \(status)")"
         }
     }
 

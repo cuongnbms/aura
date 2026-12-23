@@ -46,7 +46,7 @@ public struct ClaudeClient: Sendable {
             // Haiku 5.5 thinks by default; off, the first words appear sooner.
             "thinking": ["type": "disabled"],
             "system": action.systemPrompt,
-            "messages": [["role": "user", "content": "<selected_text>\n\(text)\n</selected_text>"]],
+            "messages": [["role": "user", "content": action.userMessage(for: text)]],
         ] as [String: Any])
         return request
     }

@@ -83,6 +83,20 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
         #expect(messages == [["role": "user", "content": "<selected_text>\n회의는 3시\n</selected_text>"]])
     }
 
+    // With the request only in the system prompt, Haiku sometimes echoed the Korean text back.
+    @Test func `asks for the Vietnamese translation after the selection`() async throws {
+        _ = await run(.translate, text: "회의는 3시", body: stop("end_turn"))
+        let json = try #require(JSONSerialization.jsonObject(with: StubProtocol.sentBody) as? [String: Any])
+        let messages = try #require(json["messages"] as? [[String: String]])
+        #expect(messages == [["role": "user", "content": """
+            <selected_text>
+            회의는 3시
+            </selected_text>
+
+            Vietnamese translation of the text above:
+            """]])
+    }
+
     @Test func `reports an HTTP error with its type and message`() async {
         let result = await run(status: 401, body: #"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#)
         #expect(result.error == .api(status: 401, type: "authentication_error", message: "invalid x-api-key"))
