@@ -8,6 +8,18 @@ final class ResultModel {
     var error: String?
     var isRunning = false
     var needsKey = false
+    var action = TextAction.translate
+    var copied = false
+
+    func copy() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        copied = true
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            copied = false
+        }
+    }
 }
 
 /// Floating panel shown next to the pointer without activating Aura.
@@ -18,13 +30,18 @@ final class ResultPanel: NSPanel {
 
     init(enterKey: @escaping () -> Void) {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 420, height: 240),
-                   styleMask: [.titled, .closable, .resizable, .utilityWindow, .nonactivatingPanel],
+                   styleMask: [.titled, .closable, .resizable, .fullSizeContentView, .nonactivatingPanel],
                    backing: .buffered, defer: true)
         level = .floating
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
-        contentView = NSHostingView(rootView: ResultView(model: model) { [weak self] in
+        useGlassChrome()
+        // The header has its own close button; Esc and ⌘W still close the panel.
+        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            standardWindowButton(button)?.isHidden = true
+        }
+        contentView = NSHostingView(rootView: ResultView(model: model, close: { [weak self] in self?.close() }) { [weak self] in
             self?.close()
             enterKey()
         })
@@ -43,6 +60,8 @@ final class ResultPanel: NSPanel {
     func run(_ action: TextAction, on text: String) {
         task?.cancel()
         title = action.title
+        model.action = action
+        model.copied = false
         model.text = ""
         model.error = nil
         model.needsKey = false
@@ -85,36 +104,108 @@ final class ResultPanel: NSPanel {
     }
 }
 
+private extension TextAction {
+    var symbol: String {
+        switch self {
+        case .translate: "character.bubble"
+        case .summarize: "text.alignleft"
+        }
+    }
+
+    var progress: String {
+        switch self {
+        case .translate: "Đang dịch…"
+        case .summarize: "Đang tóm tắt…"
+        }
+    }
+}
+
 private struct ResultView: View {
     let model: ResultModel
+    let close: () -> Void
     let enterKey: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
+            HStack {
+                GlassHeader(symbol: model.action.symbol, title: model.action.title)
+                Spacer()
+                Button(action: close) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 15))
+                        .foregroundStyle(.tertiary)
+                }
+                .buttonStyle(.plain)
+                .help("Đóng (esc)")
+                .accessibilityLabel("Đóng")
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 13)
+            .padding(.bottom, 8)
+
             ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    if !model.text.isEmpty { Text(model.text).textSelection(.enabled) }
-                    if let error = model.error { Text(error).foregroundStyle(.red) }
+                VStack(alignment: .leading, spacing: 12) {
+                    if !model.text.isEmpty {
+                        Text(model.text)
+                            .font(.system(size: 14))
+                            .lineSpacing(5)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: 600, alignment: .leading)
+                    } else if model.isRunning {
+                        Text(model.action.progress).font(.system(size: 14)).foregroundStyle(.secondary)
+                    }
+                    if let error = model.error {
+                        Notice(symbol: "exclamationmark.triangle.fill", tint: .red, text: error)
+                    }
                     if model.needsKey {
-                        if model.error == nil { Text("Aura cần Claude API key để chạy.") }
-                        Button("Nhập API key…", action: enterKey)
+                        if model.error == nil {
+                            Notice(symbol: "key.fill", tint: Aura.violet, text: "Aura cần Claude API key để chạy.")
+                        }
+                        Button("Nhập API key…", action: enterKey).controlSize(.large)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
             }
-            Divider()
+
             HStack {
-                if model.isRunning { ProgressView().controlSize(.small) }
+                Text("esc để đóng").font(.system(size: 11)).foregroundStyle(.tertiary)
                 Spacer()
-                Button("Copy") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(model.text, forType: .string)
+                Button(action: model.copy) {
+                    Label(model.copied ? "Đã chép" : "Chép", systemImage: model.copied ? "checkmark" : "doc.on.doc")
+                        .font(.system(size: 12, weight: .medium))
                 }
+                .buttonStyle(.borderless)
                 .disabled(model.text.isEmpty || model.isRunning)
             }
-            .padding(8)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 11)
         }
         .frame(minWidth: 280, minHeight: 140)
+        .overlay(alignment: .top) {
+            if model.isRunning { AuraStreak().transition(.opacity) }
+        }
+        .animation(.easeOut(duration: 0.4), value: model.isRunning)
+        .background(GlassBackground())
+        .ignoresSafeArea()
+    }
+}
+
+/// A tinted block for an error or a missing key.
+private struct Notice: View {
+    let symbol: String
+    let tint: Color
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: symbol).foregroundStyle(tint)
+            Text(text).font(.system(size: 13)).lineSpacing(3).textSelection(.enabled)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
