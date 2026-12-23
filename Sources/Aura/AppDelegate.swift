@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = makeMainMenu()
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "character.bubble", accessibilityDescription: "Aura")
+        item.button?.image = .auraMenuBar
         let menu = NSMenu()
         menu.addItem(withTitle: "Claude API key…", action: #selector(enterKey), keyEquivalent: "").target = self
         menu.addItem(.separator())
