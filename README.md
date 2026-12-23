@@ -2,8 +2,8 @@
 
 A macOS menu bar app that translates or summarizes the text you select in other apps, using Claude. It adds two items to the **Services** menu:
 
-- **Translate to Vietnamese**: translate into Vietnamese
-- **Summarize in Vietnamese**: summarize in Vietnamese
+- **Translate with Aura**: translate into your output language, Vietnamese by default
+- **Summarize with Aura**: summarize in your output language
 
 ## Setup
 
@@ -18,6 +18,13 @@ Click the Aura icon in the menu bar, choose **Claude API key…**, and paste you
 
 To use Aura, select text in any app that supports Services, right-click, and choose an item under **Services**.
 
+## Settings
+
+Click the Aura icon in the menu bar to change these. A change applies from the next translation or summary.
+
+- **Model**: Haiku 5.5 (default), Sonnet 5.6 or Opus 5.6. Sonnet and Opus cost more and may take longer to show the first words.
+- **Output language**: Vietnamese (default), English, Japanese, Korean, Chinese (Simplified or Traditional), French, German or Spanish.
+
 ## Tip: hide Services you don't use
 
 macOS and other apps add their own items to the Services menu. Turn off the ones you don't need so that Aura's are quicker to reach:
@@ -30,7 +37,7 @@ macOS and other apps add their own items to the Services menu. Turn off the ones
    - Search man Page Index in Terminal
    - Show in Finder
    - Show Info in Finder
-3. Keep **Translate to Vietnamese** and **Summarize in Vietnamese** checked, then click **Done**.
+3. Keep **Translate with Aura** and **Summarize with Aura** checked, then click **Done**.
 
 If the menu doesn't change, quit and reopen the app you are using. To restore an item, check it again. Group names may vary between macOS versions.
 
