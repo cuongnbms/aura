@@ -7,9 +7,12 @@ final class KeyWindow {
     private var window: NSWindow?
 
     func show() {
-        let window = window ?? NSWindow(contentRect: .zero, styleMask: [.titled, .closable],
+        let window = window ?? NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView],
                                         backing: .buffered, defer: true)
         window.title = "Aura – Claude API key"
+        window.useGlassChrome()
+        window.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        window.standardWindowButton(.zoomButton)?.isHidden = true
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: KeyView(model: KeyModel()) { [weak window] in window?.close() })
         window.setContentSize(window.contentView!.fittingSize)
@@ -34,18 +37,37 @@ private struct KeyView: View {
     private var trimmed: String { model.key.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Key được lưu trong Keychain của máy này.").foregroundStyle(.secondary)
-            SecureField("sk-ant-…", text: $model.key).onSubmit(save)
-            if let error = model.error { Text(error).foregroundStyle(.red) }
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 5) {
+                GlassHeader(symbol: "key.fill", title: "Claude API key")
+                Text("Key được lưu trong Keychain của máy này.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+            }
+            SecureField("sk-ant-…", text: $model.key)
+                .textFieldStyle(.roundedBorder)
+                .controlSize(.large)
+                .onSubmit(save)
+            if let error = model.error {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.red)
+            }
             HStack {
                 Link("Tạo key trên Claude Console", destination: URL(string: "https://platform.claude.com/settings/keys")!)
+                    .font(.system(size: 12))
                 Spacer()
-                Button("Lưu", action: save).keyboardShortcut(.defaultAction).disabled(trimmed.isEmpty)
+                Button("Lưu", action: save)
+                    .keyboardShortcut(.defaultAction)
+                    .controlSize(.large)
+                    .disabled(trimmed.isEmpty)
             }
         }
-        .padding(20)
+        .padding(.horizontal, 20)
+        .padding(.top, 6)
+        .padding(.bottom, 18)
         .frame(width: 420)
+        .background(GlassBackground().ignoresSafeArea())
     }
 
     private func save() {
