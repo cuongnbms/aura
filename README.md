@@ -5,18 +5,33 @@ A macOS menu bar app that translates or summarizes the text you select in other 
 - **Translate with Aura**: translate into your output language, Vietnamese by default
 - **Summarize with Aura**: summarize in your output language
 
-## Setup
+## Install
 
-Requires macOS 14 or later, a Swift 6 toolchain, and a Claude API key.
+You need:
+
+- macOS 14 or later
+- A Swift 6 toolchain, from Xcode or the Command Line Tools (`xcode-select --install`)
+- [mise](https://mise.jdx.dev), which runs the project's tasks
+- A Claude API key, from the [Claude Console](https://platform.claude.com/settings/keys)
+
+From the project folder:
 
 ```sh
-scripts/build.sh
-open build/Aura.app
+mise trust
+mise run install
 ```
 
-Click the Aura icon in the menu bar, choose **Claude API key…**, and paste your key. It is stored in the login Keychain.
+This builds Aura, copies it to `/Applications/Aura.app`, replacing any earlier copy, and starts it.
 
-To use Aura, select text in any app that supports Services, right-click, and choose an item under **Services**.
+Then click the Aura icon in the menu bar, choose **Claude API key…**, and paste your key. It is stored in the login Keychain.
+
+To update, pull the latest code and run `mise run install` again. Your settings and API key are kept.
+
+Without mise, run `scripts/build.sh`, then `open build/Aura.app`. This runs Aura from the `build` folder.
+
+## Use
+
+Select text in any app that supports Services, right-click, and choose **Translate with Aura** or **Summarize with Aura** under **Services**. The result appears in a panel next to the pointer. Click **Copy** to copy it, or press Esc to close the panel.
 
 ## Settings
 
@@ -42,3 +57,15 @@ macOS and other apps add their own items to the Services menu. Turn off the ones
 If the menu doesn't change, quit and reopen the app you are using. To restore an item, check it again. Group names may vary between macOS versions.
 
 You can also assign keyboard shortcuts to Aura's two items on the same screen.
+
+## Development
+
+| Command | What it does |
+|---|---|
+| `mise run dev` | Build Aura, then restart it from `build/` |
+| `mise run build` | Build `build/Aura.app` and register its Services |
+| `mise run install` | Build Aura, install it in `/Applications` and start it |
+| `mise run test` | Run the unit tests |
+| `mise run service:check "Translate with Aura" "some text"` | Check that the running app receives text from a Service |
+| `mise run icon:generate` | Render `Resources/AppIcon.svg` into `Resources/AppIcon.icns` |
+| `mise run clean` | Remove build output |
