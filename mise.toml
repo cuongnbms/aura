@@ -1,0 +1,57 @@
+# Swift comes from Xcode or the Command Line Tools, so there is no [tools] section.
+
+[tasks.dev]
+description = "Build Aura.app, then restart it"
+depends = ["build"]
+run = [
+  "pkill -x Aura || true",
+  "open build/Aura.app",
+]
+
+[tasks.build]
+description = "Build build/Aura.app for release and register its Services"
+run = "scripts/build.sh"
+
+[tasks.install]
+description = "Build Aura.app, then install it in /Applications and start it"
+depends = ["build"]
+# Unregister the copy in build/ so that the Services menu does not list Aura twice.
+run = '''
+set -e
+lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+app=/Applications/Aura.app
+pkill -x Aura || true
+rm -rf "$app"
+ditto build/Aura.app "$app"
+"$lsregister" -u "$PWD/build/Aura.app"
+"$lsregister" -f "$app"
+/System/Library/CoreServices/pbs -update
+open "$app"
+echo "Installed $app"
+'''
+
+[tasks.test]
+description = "Run the unit tests"
+# With the Command Line Tools, a clean build sometimes fails to find the Swift
+# Testing macros ("plugin for module 'TestingMacros' not found"), so name their path.
+run = '''
+plugins="$(xcode-select -p)/usr/lib/swift/host/plugins/testing"
+if [ -d "$plugins" ]; then set -- -Xswiftc -plugin-path -Xswiftc "$plugins"; fi
+swift test "$@"
+'''
+
+[tasks.check]
+description = "Run every check that needs no running app"
+depends = ["test"]
+
+[tasks.clean]
+description = "Remove build output"
+run = "rm -rf .build build"
+
+[tasks."icon:generate"]
+description = "Render Resources/AppIcon.svg into Resources/AppIcon.icns"
+run = "swift scripts/make-icon.swift"
+
+[tasks."service:check"]
+description = "Call a Service of the running app: mise run service:check \"<menu title>\" \"<text>\""
+run = "swift scripts/check-service.swift"
