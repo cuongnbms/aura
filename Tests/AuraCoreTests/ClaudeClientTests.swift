@@ -81,7 +81,7 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
         #expect((json["thinking"] as? [String: String]) == ["type": "disabled"])
         #expect((json["system"] as? String)?.contains("Summarize") == true)
         let messages = try #require(json["messages"] as? [[String: String]])
-        #expect(messages.first?["content"]?.hasPrefix("<selected_text>\n회의는 3시\n</selected_text>") == true)
+        #expect(messages.first?["content"]?.contains("<selected_text>\n회의는 3시\n</selected_text>") == true)
     }
 
     // With the request only in the system prompt, Haiku sometimes echoed the Korean text back.
@@ -98,20 +98,21 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
             """]])
     }
 
-    // With only the cue "Vietnamese summary of the text above:", Haiku and Sonnet summarized some
-    // Korean messages in Korean.
-    @Test func `asks for the Vietnamese summary in the system prompt and after the selection`() async throws {
+    // With the language named only after the selection, Haiku summarized some Korean messages in Korean.
+    @Test func `asks for the Vietnamese summary before and after the selection`() async throws {
         _ = await run(.summarize, text: "Hello, 회의는 3시", body: stop("end_turn"))
         let json = try #require(JSONSerialization.jsonObject(with: StubProtocol.sentBody) as? [String: Any])
         let messages = try #require(json["messages"] as? [[String: String]])
         #expect(messages == [["role": "user", "content": """
+            Write a Vietnamese summary of the selected text below.
+
             <selected_text>
             Hello, 회의는 3시
             </selected_text>
 
-            Summarize the text above in Vietnamese. Write every line in Vietnamese, even though the text may be in another language.
+            Summarize the text above in a few short lines for a reader who understands only Vietnamese. Write the whole summary in Vietnamese.
             """]])
-        #expect((json["system"] as? String)?.contains("Always write in Vietnamese, whatever language the text is in.") == true)
+        #expect((json["system"] as? String)?.contains("The reader understands only Vietnamese") == true)
     }
 
     // These models reject disabled thinking with a 400.
@@ -126,17 +127,18 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
 
     @Test func `asks for the chosen output language`() async throws {
         let cues = [
-            (TextAction.translate, "Japanese translation of the text above:"),
-            (.summarize, "Summarize the text above in Japanese. Write every line in Japanese, even though the text may be in another language."),
+            (TextAction.translate, "", "Japanese translation of the text above:"),
+            (.summarize, "Write a Japanese summary of the selected text below.\n\n",
+             "Summarize the text above in a few short lines for a reader who understands only Japanese. Write the whole summary in Japanese."),
         ]
-        for (action, cue) in cues {
+        for (action, opening, cue) in cues {
             _ = await run(action, text: "Hello", language: .japanese, body: stop("end_turn"))
             let json = try #require(JSONSerialization.jsonObject(with: StubProtocol.sentBody) as? [String: Any])
             let system = try #require(json["system"] as? String)
             #expect(system.contains("Japanese"))
             #expect(!system.contains("Vietnamese"))
             #expect((json["messages"] as? [[String: String]])?.first?["content"]
-                == "<selected_text>\nHello\n</selected_text>\n\n\(cue)")
+                == "\(opening)<selected_text>\nHello\n</selected_text>\n\n\(cue)")
         }
     }
 
