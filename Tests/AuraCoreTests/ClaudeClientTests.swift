@@ -98,8 +98,9 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
             """]])
     }
 
-    // Without the cue, a mixed English and Korean thread was summarized in Korean.
-    @Test func `asks for the Vietnamese summary after the selection`() async throws {
+    // With only the cue "Vietnamese summary of the text above:", Haiku and Sonnet summarized some
+    // Korean messages in Korean.
+    @Test func `asks for the Vietnamese summary in the system prompt and after the selection`() async throws {
         _ = await run(.summarize, text: "Hello, 회의는 3시", body: stop("end_turn"))
         let json = try #require(JSONSerialization.jsonObject(with: StubProtocol.sentBody) as? [String: Any])
         let messages = try #require(json["messages"] as? [[String: String]])
@@ -108,8 +109,9 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
             Hello, 회의는 3시
             </selected_text>
 
-            Vietnamese summary of the text above:
+            Summarize the text above in Vietnamese. Write every line in Vietnamese, even though the text may be in another language.
             """]])
+        #expect((json["system"] as? String)?.contains("Always write in Vietnamese, whatever language the text is in.") == true)
     }
 
     // These models reject disabled thinking with a 400.
@@ -123,14 +125,18 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
     }
 
     @Test func `asks for the chosen output language`() async throws {
-        for (action, cue) in [(TextAction.translate, "Japanese translation"), (.summarize, "Japanese summary")] {
+        let cues = [
+            (TextAction.translate, "Japanese translation of the text above:"),
+            (.summarize, "Summarize the text above in Japanese. Write every line in Japanese, even though the text may be in another language."),
+        ]
+        for (action, cue) in cues {
             _ = await run(action, text: "Hello", language: .japanese, body: stop("end_turn"))
             let json = try #require(JSONSerialization.jsonObject(with: StubProtocol.sentBody) as? [String: Any])
             let system = try #require(json["system"] as? String)
             #expect(system.contains("Japanese"))
             #expect(!system.contains("Vietnamese"))
             #expect((json["messages"] as? [[String: String]])?.first?["content"]
-                == "<selected_text>\nHello\n</selected_text>\n\n\(cue) of the text above:")
+                == "<selected_text>\nHello\n</selected_text>\n\n\(cue)")
         }
     }
 

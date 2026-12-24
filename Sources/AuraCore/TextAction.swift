@@ -21,7 +21,8 @@ public enum TextAction: String, Sendable {
             """
             Summarize the text in \(language.rawValue). Give the main point first, then any decisions, \
             requests, owners and deadlines as short lines starting with "- ". \
-            Be much shorter than the original and add nothing that is not in it.
+            Be much shorter than the original and add nothing that is not in it. \
+            Always write in \(language.rawValue), whatever language the text is in.
             """
         }
         return """
@@ -33,12 +34,17 @@ public enum TextAction: String, Sendable {
     }
 
     /// The user turn. It ends with a cue for the output language: with the request only in the
-    /// system prompt, Haiku sometimes answered in the language of the selected text.
+    /// system prompt, Haiku sometimes answered in the language of the selected text. Summaries need
+    /// the longer cue: with "Vietnamese summary of the text above:", Haiku and Sonnet still did.
     func userMessage(for text: String, in language: OutputLanguage) -> String {
         let selection = "<selected_text>\n\(text)\n</selected_text>"
         return switch self {
         case .translate: selection + "\n\n\(language.rawValue) translation of the text above:"
-        case .summarize: selection + "\n\n\(language.rawValue) summary of the text above:"
+        case .summarize: selection + """
+            \n
+            Summarize the text above in \(language.rawValue). Write every line in \(language.rawValue), \
+            even though the text may be in another language.
+            """
         }
     }
 }
